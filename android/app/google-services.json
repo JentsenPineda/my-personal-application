@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "979588156149",
+    "project_id": "personal-app-reanze",
+    "storage_bucket": "personal-app-reanze.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:979588156149:android:da224e8909951d21f153bc",
+        "android_client_info": {
+          "package_name": "com.example.flutter_projects"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAB6oq_Z5qAJ1G3RoDJ1pb9d8xyZ_hb6UE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
