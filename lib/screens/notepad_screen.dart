@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'add_note_screen.dart';
+import 'mindfulness_screen.dart';
+import 'weather.dart';
+import '../firebase_initializer.dart';
 
 class NotepadScreen extends StatefulWidget {
   const NotepadScreen({super.key});
@@ -12,50 +15,36 @@ class NotepadScreen extends StatefulWidget {
 
 class _NotepadScreenState extends State<NotepadScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final DatabaseReference _dbRef = FirebaseInitializer.database.ref();
 
-  // ✅ Add Note to Firestore
-  Future<void> _addNoteToFirestore(Map<String, dynamic> noteData) async {
+  Future<void> _addNoteToDatabase(Map<String, dynamic> noteData) async {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    await _firestore.collection('users').doc(user.uid).collection('notes').add({
+    await _dbRef.child('users').child(user.uid).child('notes').push().set({
       'content': noteData['content'],
       'mood': noteData['mood'],
-      'date': DateTime.now(),
+      'date': DateTime.now().toIso8601String(),
     });
   }
 
-  // ✅ Delete Note
-  Future<void> _deleteNoteFromFirestore(String noteId) async {
+  Future<void> _deleteNoteFromDatabase(String noteId) async {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('notes')
-        .doc(noteId)
-        .delete();
+    await _dbRef.child('users').child(user.uid).child('notes').child(noteId).remove();
   }
 
-  // ✅ Edit Note
-  Future<void> _editNoteFromFirestore(String noteId, String updatedText) async {
+  Future<void> _editNoteInDatabase(String noteId, String updatedText) async {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('notes')
-        .doc(noteId)
-        .update({
+    await _dbRef.child('users').child(user.uid).child('notes').child(noteId).update({
       'content': updatedText,
-      'date': DateTime.now(),
+      'date': DateTime.now().toIso8601String(),
     });
   }
 
-  // ✅ Navigate to Add Note screen
   void _navigateToAddNote() async {
     final newNote = await Navigator.push(
       context,
@@ -63,14 +52,12 @@ class _NotepadScreenState extends State<NotepadScreen> {
     );
 
     if (newNote != null && newNote is Map<String, dynamic>) {
-      await _addNoteToFirestore(newNote);
+      await _addNoteToDatabase(newNote);
     }
   }
 
-  // ✅ Edit Note dialog
   void _editNoteDialog(String noteId, String currentText) {
-    final TextEditingController editController =
-        TextEditingController(text: currentText);
+    final TextEditingController editController = TextEditingController(text: currentText);
 
     showDialog(
       context: context,
@@ -93,7 +80,7 @@ class _NotepadScreenState extends State<NotepadScreen> {
             onPressed: () {
               final updatedText = editController.text.trim();
               if (updatedText.isNotEmpty) {
-                _editNoteFromFirestore(noteId, updatedText);
+                _editNoteInDatabase(noteId, updatedText);
                 Navigator.pop(context);
               }
             },
@@ -104,7 +91,6 @@ class _NotepadScreenState extends State<NotepadScreen> {
     );
   }
 
-  // ✅ UI build method
   @override
   Widget build(BuildContext context) {
     final user = _auth.currentUser;
@@ -121,46 +107,69 @@ class _NotepadScreenState extends State<NotepadScreen> {
             Text("Notes", style: TextStyle(color: Colors.black)),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings, color: Colors.grey),
-            onPressed: () {},
-          ),
-        ],
       ),
       body: user == null
-          ? const Center(
-              child: Text(
-                "Please log in to view your notes.",
-                style: TextStyle(fontSize: 16),
-              ),
-            )
-          : StreamBuilder<QuerySnapshot>(
-              stream: _firestore
-                  .collection('users')
-                  .doc(user.uid)
-                  .collection('notes')
-                  .orderBy('date', descending: true)
-                  .snapshots(),
+          ? const Center(child: Text("Please log in to view your notes."))
+          : StreamBuilder<DatabaseEvent>(
+              stream: _dbRef.child('users').child(user.uid).child('notes').onValue,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return const Center(child: Text("No notes yet."));
+
+                if (!snapshot.hasData || snapshot.data!.snapshot.value == null) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset('assets/empty_notes.png', height: 160),
+                        const SizedBox(height: 20),
+                        const Text(
+                          "No notes yet",
+                          style: TextStyle(
+                            fontSize: 20,
+                            color: Colors.black54,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          "Tap + to start writing your first diary entry!",
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  );
                 }
 
-                final notes = snapshot.data!.docs;
+                final rawData = snapshot.data!.snapshot.value;
+                if (rawData is! Map) {
+                  return const Center(child: Text("No notes found."));
+                }
+
+                final data = Map<String, dynamic>.from(rawData);
+                final notes = data.entries.map((entry) {
+                  final noteId = entry.key;
+                  final noteData = Map<String, dynamic>.from(entry.value);
+                  return {
+                    'id': noteId,
+                    'content': noteData['content'],
+                    'mood': noteData['mood'],
+                    'date': noteData['date'],
+                  };
+                }).toList();
+
+                notes.sort((a, b) => DateTime.parse(b['date'])
+                    .compareTo(DateTime.parse(a['date'])));
 
                 return ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: notes.length,
                   itemBuilder: (context, index) {
                     final note = notes[index];
-                    final data = note.data() as Map<String, dynamic>;
-                    final content = data['content'] ?? '';
-                    final mood = data['mood'] ?? '';
-                    final timestamp = (data['date'] as Timestamp?)?.toDate();
+                    final content = note['content'] ?? '';
+                    final mood = note['mood'] ?? '';
+                    final date = DateTime.tryParse(note['date'] ?? '');
 
                     return Card(
                       elevation: 1,
@@ -168,8 +177,7 @@ class _NotepadScreenState extends State<NotepadScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: ListTile(
-                        onTap: () =>
-                            _editNoteDialog(note.id, data['content'] ?? ''),
+                        onTap: () => _editNoteDialog(note['id'], content),
                         title: Text(
                           content.split("\n").first,
                           style: const TextStyle(
@@ -189,14 +197,11 @@ class _NotepadScreenState extends State<NotepadScreen> {
                             const SizedBox(height: 4),
                             Row(
                               children: [
-                                Text(
-                                  mood,
-                                  style: const TextStyle(fontSize: 18),
-                                ),
+                                Text(mood, style: const TextStyle(fontSize: 18)),
                                 const SizedBox(width: 8),
-                                if (timestamp != null)
+                                if (date != null)
                                   Text(
-                                    "${timestamp.day}/${timestamp.month}/${timestamp.year} • ${TimeOfDay.fromDateTime(timestamp).format(context)}",
+                                    "${date.day}/${date.month}/${date.year} • ${TimeOfDay.fromDateTime(date).format(context)}",
                                     style: const TextStyle(
                                         fontSize: 12, color: Colors.grey),
                                   ),
@@ -205,9 +210,8 @@ class _NotepadScreenState extends State<NotepadScreen> {
                           ],
                         ),
                         trailing: IconButton(
-                          icon:
-                              const Icon(Icons.delete, color: Colors.redAccent),
-                          onPressed: () => _deleteNoteFromFirestore(note.id),
+                          icon: const Icon(Icons.delete, color: Colors.redAccent),
+                          onPressed: () => _deleteNoteFromDatabase(note['id']),
                         ),
                       ),
                     );
@@ -219,25 +223,6 @@ class _NotepadScreenState extends State<NotepadScreen> {
         backgroundColor: Colors.yellow,
         onPressed: _navigateToAddNote,
         child: const Icon(Icons.add, color: Colors.black),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        selectedItemColor: Colors.black,
-        unselectedItemColor: Colors.grey,
-        currentIndex: 0,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_add),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.cloud),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.lock_clock_rounded),
-            label: 'COMING SOON',
-          ),
-        ],
       ),
     );
   }

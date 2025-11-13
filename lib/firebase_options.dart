@@ -5,15 +5,6 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
-///
-/// Example:
-/// ```dart
-/// import 'firebase_options.dart';
-/// // ...
-/// await Firebase.initializeApp(
-///   options: DefaultFirebaseOptions.currentPlatform,
-/// );
-/// ```
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
@@ -48,6 +39,9 @@ class DefaultFirebaseOptions {
     authDomain: 'personal-app-reanze.firebaseapp.com',
     storageBucket: 'personal-app-reanze.firebasestorage.app',
     measurementId: 'G-T0S8YJTN94',
+    // ✅ ADD THIS LINE
+    databaseURL:
+        'https://personal-app-reanze-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -56,6 +50,9 @@ class DefaultFirebaseOptions {
     messagingSenderId: '979588156149',
     projectId: 'personal-app-reanze',
     storageBucket: 'personal-app-reanze.firebasestorage.app',
+    // ✅ ADD THIS LINE TOO (Android also needs DB URL)
+    databaseURL:
+        'https://personal-app-reanze-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -65,6 +62,9 @@ class DefaultFirebaseOptions {
     projectId: 'personal-app-reanze',
     storageBucket: 'personal-app-reanze.firebasestorage.app',
     iosBundleId: 'com.example.flutterProjects',
+    // ✅ Optional but safe
+    databaseURL:
+        'https://personal-app-reanze-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -74,6 +74,8 @@ class DefaultFirebaseOptions {
     projectId: 'personal-app-reanze',
     storageBucket: 'personal-app-reanze.firebasestorage.app',
     iosBundleId: 'com.example.flutterProjects',
+    databaseURL:
+        'https://personal-app-reanze-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
@@ -84,6 +86,7 @@ class DefaultFirebaseOptions {
     authDomain: 'personal-app-reanze.firebaseapp.com',
     storageBucket: 'personal-app-reanze.firebasestorage.app',
     measurementId: 'G-GWMNQ73J55',
+    databaseURL:
+        'https://personal-app-reanze-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
-
 }

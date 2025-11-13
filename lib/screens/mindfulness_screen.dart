@@ -81,82 +81,84 @@ class _MindfulnessScreenState extends State<MindfulnessScreen> {
         ),
         iconTheme: const IconThemeData(color: Colors.black),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        children: [
-          // 🌤 Weather Card
-          _buildInfoCard(
-            context,
-            title: greeting,
-            subtitle: "$weatherDescription $temperature",
-            backgroundColor: const Color(0xFFFFF4D9),
-            icon: Icons.wb_sunny_outlined,
-          ),
 
-          const SizedBox(height: 14),
-
-          // 🧘 Guided Breathing
-          _buildInfoCard(
-            context,
-            title: "Guided Breathing",
-            subtitle: "3 min",
-            backgroundColor: const Color(0xFFE5F2FF),
-            icon: Icons.spa_outlined,
-            height: 240,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (context) => const GuidedBreathingScreen()),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
-
-          // ☔ Rain + 💬 Affirmation
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      // ✅ FIXED BODY
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Column(
             children: [
-              Flexible(
-                flex: 1,
-                child: _buildInfoCard(
-                  context,
-                  title: "RAIN",
-                  subtitle: "Light rain sounds",
-                  backgroundColor: const Color(0xFFEDEBFF),
-                  icon: Icons.cloud_outlined,
-                  height: 120,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const RainScreen()),
-                    );
-                  },
-                ),
+              // 🌤 Weather Card
+              _buildInfoCard(
+                context,
+                title: greeting,
+                subtitle: "$weatherDescription $temperature",
+                backgroundColor: const Color(0xFFFFF4D9),
+                icon: Icons.wb_sunny_outlined,
               ),
-              const SizedBox(width: 14),
-              Flexible(
-                flex: 1,
-                child: _buildInfoCard(
-                  context,
-                  title: "DAILY AFFIRMATION",
-                  subtitle: "I am at peace\nwith my life.",
-                  backgroundColor: const Color(0xFFEFFAEF),
-                  icon: Icons.favorite_border,
-                  height: 120,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const AffirmationScreen()),
-                    );
-                  },
-                ),
+              const SizedBox(height: 14),
+
+              // 🧘 Guided Breathing
+              _buildInfoCard(
+                context,
+                title: "Guided Breathing",
+                subtitle: "3 min",
+                backgroundColor: const Color(0xFFE5F2FF),
+                icon: Icons.spa_outlined,
+                height: 240,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const GuidedBreathingScreen()),
+                  );
+                },
               ),
+              const SizedBox(height: 14),
+
+              // ☔ Rain + 💬 Affirmation (auto wraps to prevent overflow)
+              Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: [
+                  _buildInfoCard(
+                    context,
+                    title: "RAIN",
+                    subtitle: "Light rain sounds",
+                    backgroundColor: const Color(0xFFEDEBFF),
+                    icon: Icons.cloud_outlined,
+                    height: 130,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const RainScreen()),
+                      );
+                    },
+                  ),
+                  _buildInfoCard(
+                    context,
+                    title: "DAILY AFFIRMATION",
+                    subtitle: "I am at peace\nwith my life.",
+                    backgroundColor: const Color(0xFFEFFAEF),
+                    icon: Icons.favorite_border,
+                    height: 130,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const AffirmationScreen()),
+                      );
+                    },
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 30), // ✅ Space above bottom nav bar
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -180,6 +182,7 @@ class _MindfulnessScreenState extends State<MindfulnessScreen> {
           borderRadius: BorderRadius.circular(14),
         ),
         height: height,
+        width: double.infinity,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
